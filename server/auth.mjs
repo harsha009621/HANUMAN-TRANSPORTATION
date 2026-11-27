@@ -52,6 +52,7 @@ function twilioConfigured() {
 }
 
 export function smsProviderStatus() {
+  if (process.env.DEMO_MODE === 'true') return 'demo';
   return twilioConfigured() ? 'twilio_verify' : process.env.NODE_ENV === 'production' ? 'not_configured' : 'development';
 }
 
@@ -132,6 +133,10 @@ function validateProfile(role, profile) {
 export async function createOtpChallenge(input, requestIp) {
   const phone = normalizePhone(input.phone);
   const intent = input.intent === 'register' ? 'register' : 'login';
+  const demoMode = process.env.DEMO_MODE === 'true';
+  if (demoMode && intent === 'register') {
+    throw new HttpError(403, 'Registration is disabled for this demo. Use one of the provided demo accounts.', 'demo_registration_disabled');
+  }
   const ipEntry = otpRequestsByIp.get(requestIp);
   if (ipEntry && Date.now() - ipEntry.startedAt < 60 * 60 * 1000 && ipEntry.count >= 20) {
     throw new HttpError(429, 'Too many verification requests from this connection. Try again later.', 'otp_ip_rate_limited');
@@ -160,6 +165,9 @@ export async function createOtpChallenge(input, requestIp) {
 
   let role = null;
   let profile = null;
+  const unavailableAccountMessage = demoMode
+    ? 'If this number has demo access, use its listed demo code.'
+    : 'If this number has an approved account, a code will be sent.';
   if (intent === 'register') {
     role = String(input.role || '');
     if (!allowedSignupRoles.has(role)) throw new HttpError(400, 'Choose a supported account type.', 'invalid_role');
@@ -169,14 +177,27 @@ export async function createOtpChallenge(input, requestIp) {
   } else {
     const account = await db.prepare('SELECT status FROM users WHERE phone = ?').get(phone);
     if (!account || account.status !== 'approved') {
-      return { accepted: true, message: 'If this number has an approved account, a code will be sent.' };
+      return { accepted: true, message: unavailableAccountMessage };
     }
   }
 
-  const provider = await requestProviderOtp(phone);
+  let provider;
+  if (demoMode) {
+    const account = await db.prepare(`
+      SELECT d.code_hash FROM demo_credentials d
+      JOIN users u ON u.id = d.user_id
+      WHERE u.phone = ? AND u.status = 'approved'
+    `).get(phone);
+    if (!account) {
+      return { accepted: true, message: unavailableAccountMessage };
+    }
+    provider = { codeHash: account.code_hash };
+  } else {
+    provider = await requestProviderOtp(phone);
+  }
   const id = randomUUID();
   const debugCode = provider.debugCode;
-  const digest = debugCode ? hash(`${id}:${debugCode}`) : hash(`${id}:provider-verified`);
+  const digest = provider.codeHash || (debugCode ? hash(`${id}:${debugCode}`) : hash(`${id}:provider-verified`));
   const createdAt = nowIso();
   await db.prepare(`
     INSERT INTO otp_challenges (id, phone, intent, role, profile_json, code_hash, expires_at, created_at)
@@ -217,9 +238,11 @@ export async function verifyOtpChallenge({ challengeId, phone: inputPhone, code 
     await db.prepare('UPDATE otp_challenges SET attempts = attempts + 1 WHERE id = ?').run(challenge.id);
     throw new HttpError(400, 'Enter the 6-digit code.', 'invalid_otp');
   }
-  const valid = twilioConfigured()
-    ? await verifyProviderOtp(phone, code)
-    : secretEquals(challenge.code_hash, hash(`${challenge.id}:${code}`));
+  const valid = process.env.DEMO_MODE === 'true'
+    ? secretEquals(challenge.code_hash, hash(String(code)))
+    : twilioConfigured()
+      ? await verifyProviderOtp(phone, code)
+      : secretEquals(challenge.code_hash, hash(`${challenge.id}:${code}`));
   if (!valid) {
     await db.prepare('UPDATE otp_challenges SET attempts = attempts + 1 WHERE id = ?').run(challenge.id);
     throw new HttpError(400, 'That code is not correct.', 'invalid_otp');

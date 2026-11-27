@@ -30,6 +30,12 @@ To run a non-interactive check of the same role views and acceptance/status upda
 npm.cmd run demo -- --check
 ```
 
+## Public customer demo (without Twilio)
+
+For a temporary Vercel demo, set `DEMO_MODE=true` and configure `DEMO_DATABASE_URL` with a **separate, empty Neon database**. The app creates the sample accounts automatically; no SMS provider is needed. The sign-in screen accepts the six-digit demo codes in [DEMO_ACCESS.md](./DEMO_ACCESS.md), and new registrations are disabled.
+
+These shared codes are intentionally public and the owner demo account has management access. Anyone with the demo link and access sheet can use them, so use only synthetic data and never connect the demo to the operational `DATABASE_URL`. Demo startup refuses databases containing accounts that are not in its sample roster. Leave `DEMO_MODE=false` for local development and real customer use.
+
 ## First use
 
 1. Sign in as the initial owner using the local development phone/code above.
@@ -57,6 +63,7 @@ Copy `.env.example` to `.env`. For production:
 
 - Follow [DEPLOYMENT.md](./DEPLOYMENT.md) for Render (persistent-disk SQLite) or Vercel (Neon PostgreSQL) publishing instructions.
 - Set `NODE_ENV=production`, `ADMIN_PHONE`, and Twilio Verify credentials (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID`). Without a provider, OTP requests intentionally fail in production. Set `DATABASE_URL` for Neon; leave it blank to use SQLite.
+- For a Twilio-free Vercel customer demo only, set `DEMO_MODE=true` and a dedicated `DEMO_DATABASE_URL`; do not use the operational database. See [DEMO_ACCESS.md](./DEMO_ACCESS.md).
 - Run behind HTTPS. Production session cookies are `HttpOnly`, `SameSite=Lax`, and `Secure`.
 - Optional WhatsApp outbound needs a Meta phone-number ID, access token, and approved templates. Configure the booking/on-the-way/picked-up/godown template names and language. Each template must accept the three body values booking ID, customer/firm name and boxes.
 - Optional inbound WhatsApp needs the Meta app secret and webhook verify token. Configure the public HTTPS callback as `/api/webhooks/whatsapp` and subscribe to `messages`. Inbound booking messages must be `PICKUP` or `PICKUP <boxes>` from an approved customer.

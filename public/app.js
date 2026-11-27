@@ -4,6 +4,8 @@ const en = {
   authIntro: 'A simple, shared pickup desk for customers, drivers, pickup teams and branch operations.',
   authPoint1: 'Bookings stay visible to the right people', authPoint2: 'Know who is assigned and what happens next',
   authPoint3: 'English and తెలుగు, on mobile or desktop', ownerDemo: 'First local run: owner phone 9999999999. Development OTP is shown here; production uses SMS.',
+  demoAccessInfo: 'Demo sign-in uses a preloaded phone number and its 6-digit code. No SMS is sent.',
+  demoModeNotice: 'Customer demo only. Use sample information; registration is disabled.',
   phone: 'Phone number', fullName: 'Your name', accountType: 'I am a…', customer: 'Business customer',
   driver: 'Auto / driver', pickupStaff: 'Pickup worker', bookingStaff: 'Booking desk',
   godownStaff: 'Godown staff', supervisor: 'Supervisor', owner: 'Branch owner',
@@ -12,7 +14,8 @@ const en = {
   paid: 'Paid', to_pay: 'To-pay', account: 'Monthly account', category: 'Customer priority',
   usualTime: 'Usual pickup time', averageBoxes: 'Usual boxes', notes: 'Notes for the team',
   chooseAccountType: 'Choose your account type', sendCode: 'Send verification code',
-  codeSent: 'Enter the 6-digit code sent to your phone.', otpCode: '6-digit code',
+  codeSent: 'Enter the 6-digit code sent to your phone.',
+  demoCodePrompt: 'Enter the 6-digit demo code listed for this phone number.', otpCode: '6-digit code',
   verifyContinue: 'Verify and continue', changePhone: 'Change phone number',
   approvalWait: 'Phone verified. Your request is with the branch owner for approval.',
   approvalHint: 'You can sign in as soon as your account has been approved.',
@@ -90,6 +93,8 @@ const te = {
   authPoint2: 'ఎవరికి కేటాయించారో, తదుపరి చర్య ఏమిటో తెలుస్తుంది',
   authPoint3: 'మొబైల్ లేదా కంప్యూటర్‌లో English మరియు తెలుగు',
   ownerDemo: 'స్థానిక మొదటి రన్: యజమాని ఫోన్ 9999999999. అభివృద్ధి OTP ఇక్కడ కనిపిస్తుంది; ప్రొడక్షన్‌లో SMS ఉపయోగించాలి.',
+  demoAccessInfo: 'డెమో ప్రవేశానికి ముందుగా ఇచ్చిన ఫోన్ నంబర్ మరియు దానికి సంబంధించిన 6 అంకెల కోడ్ ఉపయోగించండి. SMS పంపబడదు.',
+  demoModeNotice: 'కస్టమర్ డెమో మాత్రమే. నమూనా సమాచారాన్ని ఉపయోగించండి; కొత్త ఖాతా నమోదు నిలిపివేయబడింది.',
   phone: 'ఫోన్ నంబర్', fullName: 'మీ పేరు', accountType: 'నేను…', customer: 'వ్యాపార కస్టమర్',
   driver: 'ఆటో / డ్రైవర్', pickupStaff: 'పికప్ కార్మికుడు', bookingStaff: 'బుకింగ్ డెస్క్',
   godownStaff: 'గోడౌన్ సిబ్బంది', supervisor: 'సూపర్‌వైజర్', owner: 'బ్రాంచ్ యజమాని',
@@ -98,7 +103,8 @@ const te = {
   paid: 'చెల్లించబడింది', to_pay: 'To-pay', account: 'నెలవారీ ఖాతా', category: 'కస్టమర్ ప్రాధాన్యత',
   usualTime: 'సాధారణ పికప్ సమయం', averageBoxes: 'సాధారణ పెట్టెలు', notes: 'సిబ్బందికి గమనికలు',
   chooseAccountType: 'ఖాతా రకాన్ని ఎంచుకోండి', sendCode: 'ధృవీకరణ కోడ్ పంపండి',
-  codeSent: 'ఫోన్‌కు వచ్చిన 6 అంకెల కోడ్ నమోదు చేయండి.', otpCode: '6 అంకెల కోడ్',
+  codeSent: 'ఫోన్‌కు వచ్చిన 6 అంకెల కోడ్ నమోదు చేయండి.',
+  demoCodePrompt: 'ఈ ఫోన్ నంబర్‌కు ఇచ్చిన 6 అంకెల డెమో కోడ్ నమోదు చేయండి.', otpCode: '6 అంకెల కోడ్',
   verifyContinue: 'ధృవీకరించి కొనసాగండి', changePhone: 'ఫోన్ నంబర్ మార్చండి',
   approvalWait: 'ఫోన్ ధృవీకరించబడింది. మీ అభ్యర్థన బ్రాంచ్ యజమాని ఆమోదం కోసం ఉంది.',
   approvalHint: 'ఖాతా ఆమోదం పొందిన తర్వాత ప్రవేశించవచ్చు.', localOtp: 'అభివృద్ధి OTP',
@@ -199,6 +205,7 @@ const icons = {
 };
 const state = {
   lang: localStorage.getItem('hanumann_language') || 'en',
+  demoMode: false,
   user: null, page: 'dashboard', dashboard: null, pickups: [], requests: [],
   staff: [], customers: [], routes: [], report: null, notifications: [], filter: 'today',
   search: '', reportShop: '', authMode: 'login', authRole: 'customer', challengeId: null,
@@ -289,7 +296,7 @@ function restoreAuthDraft() {
 
 function renderAuth() {
   document.documentElement.lang = state.lang;
-  const registration = state.authMode === 'register';
+  const registration = !state.demoMode && state.authMode === 'register';
   const fields = registration ? `
     <div class="field-grid">
       <div class="field wide"><label for="full-name">${t('fullName')}</label><input id="full-name" name="name" required autocomplete="name" value=""></div>
@@ -323,21 +330,22 @@ function renderAuth() {
           <p>${t('authIntro')}</p>
           <ul class="auth-points"><li>${t('authPoint1')}</li><li>${t('authPoint2')}</li><li>${t('authPoint3')}</li></ul>
         </div>
-        <div class="auth-note">ANANTAPUR · ${t('authPoint3')}<br>${t('ownerDemo')}</div>
+        <div class="auth-note">ANANTAPUR · ${t('authPoint3')}<br>${state.demoMode ? t('demoAccessInfo') : t('ownerDemo')}</div>
       </section>
       <section class="auth-content">
         <div class="auth-card">
           <div class="auth-language">${languageSwitch()}</div>
           <h2>${state.registrationPending ? t('accountPending') : registration ? t('createAccount') : t('signIn')}</h2>
           <p>${state.registrationPending ? t('approvalHint') : registration ? t('chooseAccountType') : t('authIntro')}</p>
+          ${state.demoMode ? `<div class="code-box">${t('demoModeNotice')}</div>` : ''}
           ${state.registrationPending ? `<div class="code-box">${t('approvalWait')}</div>
             <button class="switch-link" data-action="auth-mode" data-mode="login">${t('signIn')}</button>` : `
-          <div class="auth-modes">
+          ${state.demoMode ? '' : `<div class="auth-modes">
             <button class="${!registration ? 'active' : ''}" data-action="auth-mode" data-mode="login">${t('signIn')}</button>
             <button class="${registration ? 'active' : ''}" data-action="auth-mode" data-mode="register">${t('createAccount')}</button>
-          </div>
+          </div>`}
           ${state.challengeId ? `
-            <p>${t('codeSent')}</p>
+            <p>${t(state.demoMode ? 'demoCodePrompt' : 'codeSent')}</p>
             <form id="otp-form">
               <div class="field"><label for="otp">${t('otpCode')}</label><input id="otp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required autofocus></div>
               ${state.devCode ? `<div class="code-box">${t('localOtp')}: <b>${esc(state.devCode)}</b></div>` : ''}
@@ -1102,6 +1110,8 @@ document.addEventListener('change', (event) => {
 
 async function start() {
   try {
+    const health = await api('/api/health');
+    state.demoMode = Boolean(health.demoMode);
     await loadSession();
   } catch (error) {
     document.getElementById('app').innerHTML = `<div class="auth-content"><div class="auth-card"><h2>${t('errorTitle')}</h2><p>${esc(error.message)}</p></div></div>`;

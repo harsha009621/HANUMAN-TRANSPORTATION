@@ -33,6 +33,16 @@ This Blueprint intentionally uses one application instance; SQLite in this app i
 
 Vercel requires a PostgreSQL connection string at runtime and intentionally refuses to start there without one; it will not silently fall back to an ephemeral SQLite file. Local development and the Render Blueprint continue to use SQLite when `DATABASE_URL` is blank. The live Neon/Vercel setup and production migration must be tested using credentials managed by the project owner.
 
+### Temporary customer demo without Twilio
+
+For a public, sample-data-only demonstration before Twilio is configured:
+
+1. Create a **separate, empty Neon project/database** for the demo. Do not reuse the operational database or migrate real customer records into it.
+2. Set `DEMO_MODE=true` and `DEMO_DATABASE_URL` to that demo database in Vercel. Do not set `DEMO_DATABASE_URL` to the same connection string as the operational database.
+3. The app seeds the sample accounts and their fixed six-digit access codes on first start. Share [DEMO_ACCESS.md](./DEMO_ACCESS.md) with the testers. No SMS is sent, and public registration is disabled.
+4. Treat the demo database as disposable: the shared owner code grants management access, so anyone with the demo URL and access sheet can change its sample records. Never store real customer or operational information there.
+5. To transition to real use later, configure a separate operational `DATABASE_URL`, disable demo mode, set the real `ADMIN_PHONE`, and configure Twilio Verify. Do not promote the demo database or its shared credentials to production.
+
 ## Production prerequisites
 
 - Node.js 22.5+ (Node 24 LTS recommended).

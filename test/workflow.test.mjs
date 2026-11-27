@@ -21,6 +21,8 @@ test('serverless runtime requires a configured PostgreSQL database', () => {
     env: {
       ...process.env,
       NODE_ENV: 'test',
+      DEMO_MODE: 'false',
+      DEMO_DATABASE_URL: '',
       ADMIN_PHONE: '9999999999',
       VERCEL: '1',
       DATABASE_URL: '',
@@ -32,12 +34,38 @@ test('serverless runtime requires a configured PostgreSQL database', () => {
   assert.match(result.stderr, /Configure DATABASE_URL/);
 });
 
-async function startServer(databasePath, { mode = 'test', adminPhone = '9999999999' } = {}) {
+test('Vercel demo mode rejects reuse of the operational database URL', () => {
+  const result = spawnSync(process.execPath, [
+    '--input-type=module',
+    '-e',
+    "import('./server/database.mjs')",
+  ], {
+    cwd: projectRoot,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      DEMO_MODE: 'true',
+      ADMIN_PHONE: '9999999999',
+      VERCEL: '1',
+      DATABASE_URL: 'postgresql://operational@ep-demo-pooler.neon.tech/neondb',
+      DEMO_DATABASE_URL: 'postgresql://demo@ep-demo.neon.tech/neondb',
+    },
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /requires a separate DEMO_DATABASE_URL/);
+});
+
+async function startServer(databasePath, {
+  mode = 'test', adminPhone = '9999999999', demoMode = false,
+} = {}) {
   const child = spawn(process.execPath, ['server/index.mjs'], {
     cwd: projectRoot,
     env: {
       ...process.env,
       NODE_ENV: mode,
+      DEMO_MODE: demoMode ? 'true' : 'false',
+      DEMO_DATABASE_URL: '',
       HOST: '127.0.0.1',
       PORT: '0',
       ADMIN_PHONE: adminPhone,
@@ -119,6 +147,116 @@ test('phone OTP, approvals, role permissions, pickup lifecycle, reports', async 
     server.child.kill();
     await once(server.child, 'exit');
     await rm(directory, { recursive: true, force: true });
+  });
+
+  test('demo mode seeds sample accounts and authenticates fixed codes without SMS', async (t) => {
+    const directory = await mkdtemp(join(tmpdir(), 'hanumann-demo-test-'));
+    const server = await startServer(join(directory, 'demo.sqlite'), {
+      mode: 'test', demoMode: true,
+    });
+    t.after(async () => {
+      server.child.kill();
+      await once(server.child, 'exit');
+      await rm(directory, { recursive: true, force: true });
+    });
+
+    const health = await request(server.baseUrl, '/api/health');
+    assert.equal(health.body.demoMode, true);
+    assert.equal(health.body.phoneOtp, 'demo');
+    const unknownAccount = await request(server.baseUrl, '/api/auth/otp/request', {
+      method: 'POST', body: { phone: '9000000000', intent: 'login' },
+    });
+    assert.equal(unknownAccount.status, 200);
+    assert.equal(unknownAccount.body.challengeId, undefined);
+
+    const accounts = [
+      ['9999999999', '111111', 'owner'],
+      ['8888888881', '222222', 'customer'],
+      ['8888888882', '333333', 'customer'],
+      ['4444444444', '444444', 'supervisor'],
+      ['7777777701', '555555', 'driver'],
+      ['7777777702', '555555', 'driver'],
+      ['7777777703', '555555', 'driver'],
+      ['6666666601', '555555', 'pickup_staff'],
+      ['6666666602', '555555', 'pickup_staff'],
+      ['5555555501', '555555', 'godown_staff'],
+      ['5555555502', '555555', 'godown_staff'],
+    ];
+    const sessions = new Map();
+    for (const [phone, code, role] of accounts) {
+      const challenge = await request(server.baseUrl, '/api/auth/otp/request', {
+        method: 'POST', body: { phone, intent: 'login' },
+      });
+      assert.equal(challenge.status, 200);
+      assert.equal(challenge.body.debugCode, undefined);
+      assert.ok(challenge.body.challengeId);
+      if (phone === '9999999999') {
+        const wrongCode = await request(server.baseUrl, '/api/auth/otp/verify', {
+          method: 'POST',
+          body: { phone, challengeId: challenge.body.challengeId, code: '000000' },
+        });
+        assert.equal(wrongCode.status, 400);
+      }
+      const verified = await request(server.baseUrl, '/api/auth/otp/verify', {
+        method: 'POST', body: { phone, challengeId: challenge.body.challengeId, code },
+      });
+      assert.equal(verified.status, 200, phone);
+      assert.equal(verified.body.user.role, role);
+      sessions.set(phone, verified.headers.get('set-cookie').split(';')[0]);
+    }
+
+    const ownerCookie = sessions.get('9999999999');
+    const customers = await request(server.baseUrl, '/api/admin/customers', { cookie: ownerCookie });
+    const madhusudhan = customers.body.customers.find((customer) => customer.phone === '8888888881');
+    assert.equal(madhusudhan.name, 'Madhusudhan');
+    assert.equal(madhusudhan.firmName, 'Madhusudhan Agencies');
+    assert.equal(madhusudhan.area, 'Adi Murthy Nagar');
+    assert.match(madhusudhan.landmark, /Little Flower School/);
+    assert.equal(customers.body.customers.length, 2);
+
+    const staffForbidden = await request(server.baseUrl, '/api/admin/users', {
+      cookie: sessions.get('7777777701'),
+    });
+    assert.equal(staffForbidden.status, 403);
+    const registration = await request(server.baseUrl, '/api/auth/otp/request', {
+      method: 'POST',
+      body: { phone: '9000000000', intent: 'register', role: 'customer' },
+    });
+    assert.equal(registration.status, 403);
+    assert.equal(registration.body.error.code, 'demo_registration_disabled');
+  });
+
+  test('demo mode refuses to start with an existing non-demo account', async (t) => {
+    const directory = await mkdtemp(join(tmpdir(), 'hanumann-demo-isolation-test-'));
+    const databasePath = join(directory, 'existing.sqlite');
+    const regularServer = await startServer(databasePath);
+    regularServer.child.kill();
+    await once(regularServer.child, 'exit');
+    t.after(async () => rm(directory, { recursive: true, force: true }));
+
+    const result = spawnSync(process.execPath, ['server/index.mjs'], {
+      cwd: projectRoot,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        NODE_ENV: 'test',
+        DEMO_MODE: 'true',
+        DEMO_DATABASE_URL: '',
+        HOST: '127.0.0.1',
+        PORT: '0',
+        ADMIN_PHONE: '9999999999',
+        DATABASE_PATH: databasePath,
+        DATABASE_URL: '',
+        POSTGRES_URL: '',
+        POSTGRES_URL_NON_POOLING: '',
+        VERCEL: '',
+        TWILIO_ACCOUNT_SID: '',
+        TWILIO_AUTH_TOKEN: '',
+        TWILIO_VERIFY_SERVICE_SID: '',
+      },
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /empty, dedicated demo database/);
   });
 
   test('production OTP fails closed when the SMS provider is missing', async (t) => {

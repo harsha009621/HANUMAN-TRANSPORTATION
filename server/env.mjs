@@ -10,7 +10,7 @@ if (existsSync(envFile)) {
   }
 }
 
-if (process.env.NODE_ENV === 'production') {
+if (process.env.NODE_ENV === 'production' && process.env.DEMO_MODE !== 'true') {
   let ownerPhone = String(process.env.ADMIN_PHONE || '').replace(/\D/g, '');
   if (ownerPhone.startsWith('0091')) ownerPhone = ownerPhone.slice(4);
   else if (ownerPhone.startsWith('91') && ownerPhone.length === 12) ownerPhone = ownerPhone.slice(2);

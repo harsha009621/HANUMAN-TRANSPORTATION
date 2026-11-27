@@ -13,6 +13,8 @@ const databasePath = join(demoDirectory, 'demo.sqlite');
 const environment = {
   ...process.env,
   NODE_ENV: 'development',
+  DEMO_MODE: 'false',
+  DEMO_DATABASE_URL: '',
   HOST: '0.0.0.0',
   PORT: '0',
   ADMIN_PHONE: '9999999999',

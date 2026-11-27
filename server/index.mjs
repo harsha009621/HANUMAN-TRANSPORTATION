@@ -4,7 +4,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import {
-  db, databaseType, nowIso, recordNotification, seedOwner, writePickupEvent,
+  db, databaseType, nowIso, recordNotification, seedDemoAccounts, seedOwner, writePickupEvent,
 } from './database.mjs';
 import {
   authenticate,
@@ -21,7 +21,9 @@ import {
 import { sendPickupMessage, sendWhatsAppText, whatsappStatus } from './whatsapp.mjs';
 
 const adminPhone = normalizePhone(process.env.ADMIN_PHONE || '9999999999');
-await seedOwner(adminPhone);
+const demoMode = process.env.DEMO_MODE === 'true';
+if (demoMode) await seedDemoAccounts();
+else await seedOwner(adminPhone);
 
 const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || '127.0.0.1';
@@ -423,6 +425,7 @@ const routes = [
     branch: 'Anantapur',
     database: databaseType,
     phoneOtp: smsProviderStatus(),
+    demoMode,
     whatsapp: whatsappStatus(),
   })),
   makeRoute(/^\/api\/auth\/otp\/request$/, 'POST', async ({ body, request }) => ({

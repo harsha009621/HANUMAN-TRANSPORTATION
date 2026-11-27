@@ -1,10 +1,38 @@
 import './env.mjs';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
-const connectionString = process.env.DATABASE_URL
+const demoMode = process.env.DEMO_MODE === 'true';
+const standardConnectionString = process.env.DATABASE_URL
   || process.env.POSTGRES_URL
   || process.env.POSTGRES_URL_NON_POOLING;
+const demoConnectionString = process.env.DEMO_DATABASE_URL;
+const operationalConnectionStrings = [
+  process.env.DATABASE_URL,
+  process.env.POSTGRES_URL,
+  process.env.POSTGRES_URL_NON_POOLING,
+].filter(Boolean);
+const productionRuntime = Boolean(process.env.VERCEL) || process.env.NODE_ENV === 'production';
+
+function databaseIdentity(connectionString) {
+  try {
+    const url = new URL(connectionString);
+    const host = url.hostname.toLowerCase().replace(/-pooler(?=\.|$)/, '');
+    const database = decodeURIComponent(url.pathname.replace(/^\/+/, ''));
+    return `${host}/${database}`;
+  } catch {
+    return connectionString;
+  }
+}
+
+if (demoMode && productionRuntime
+  && (!demoConnectionString || operationalConnectionStrings
+    .some((value) => databaseIdentity(value) === databaseIdentity(demoConnectionString)))) {
+  throw new Error('Production demo mode requires a separate DEMO_DATABASE_URL. Do not reuse the operational database.');
+}
+const connectionString = demoMode
+  ? demoConnectionString || (!productionRuntime ? standardConnectionString : '')
+  : standardConnectionString;
 const usePostgres = Boolean(connectionString);
 const transactionContext = new AsyncLocalStorage();
 const SQLITE_TRANSACTION = Symbol('sqlite transaction');
@@ -13,7 +41,9 @@ let pool;
 let sqliteQueue = Promise.resolve();
 
 if (process.env.VERCEL && !usePostgres) {
-  throw new Error('Configure DATABASE_URL with a Neon PostgreSQL connection string before deploying to Vercel.');
+  throw new Error(demoMode
+    ? 'Configure DEMO_DATABASE_URL with a separate Neon PostgreSQL database before deploying a demo.'
+    : 'Configure DATABASE_URL with a Neon PostgreSQL connection string before deploying to Vercel.');
 }
 
 if (usePostgres) {
@@ -204,6 +234,12 @@ async function initializePostgres() {
         expires_at TEXT NOT NULL,
         created_at TEXT NOT NULL
       )`,
+      `CREATE TABLE IF NOT EXISTS demo_credentials (
+        user_id TEXT PRIMARY KEY,
+        code_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      )`,
       `CREATE TABLE IF NOT EXISTS pickups (
         id TEXT PRIMARY KEY,
         booking_id TEXT NOT NULL UNIQUE,
@@ -339,6 +375,77 @@ export async function seedOwner(phone) {
   }
   if (inserted.changes) {
     console.log(`Initial owner created for phone ending ${normalizedPhone.slice(-4)}.`);
+  }
+}
+
+const demoAccounts = [
+  { phone: '9999999999', code: '111111', name: 'Demo Owner', role: 'owner' },
+  {
+    phone: '8888888881', code: '222222', name: 'Madhusudhan', role: 'customer',
+    firmName: 'Madhusudhan Agencies', area: 'Adi Murthy Nagar',
+    landmark: 'Opposite Little Flower School, Madhusudhan Agencies',
+    regularCustomer: 1, usualPickupTime: '10:00', averageBoxes: 8, category: 'A', paymentType: 'account',
+  },
+  {
+    phone: '8888888882', code: '333333', name: 'Srinivas', role: 'customer',
+    firmName: 'Sri Lakshmi Traders', area: 'Tadipatri Road',
+    landmark: 'Near RTC Bus Stand', regularCustomer: 1,
+    usualPickupTime: '14:00', averageBoxes: 5, category: 'B', paymentType: 'to_pay',
+  },
+  { phone: '4444444444', code: '444444', name: 'Ramesh', role: 'supervisor' },
+  { phone: '7777777701', code: '555555', name: 'Raju', role: 'driver' },
+  { phone: '7777777702', code: '555555', name: 'Suresh', role: 'driver' },
+  { phone: '7777777703', code: '555555', name: 'Babu', role: 'driver' },
+  { phone: '6666666601', code: '555555', name: 'Anil', role: 'pickup_staff' },
+  { phone: '6666666602', code: '555555', name: 'Kiran', role: 'pickup_staff' },
+  { phone: '5555555501', code: '555555', name: 'Murali', role: 'godown_staff' },
+  { phone: '5555555502', code: '555555', name: 'Prasad', role: 'godown_staff' },
+];
+
+export async function seedDemoAccounts() {
+  const unmarkedUsers = await db.prepare(`
+    SELECT u.phone FROM users u
+    LEFT JOIN demo_credentials d ON d.user_id = u.id
+    WHERE d.user_id IS NULL
+  `).all();
+  const existingDemoAccounts = await db.prepare('SELECT COUNT(*) AS count FROM demo_credentials').get();
+  const existingRoutes = await db.prepare('SELECT COUNT(*) AS count FROM routes').get();
+  if (unmarkedUsers.length || (!Number(existingDemoAccounts.count) && Number(existingRoutes.count))) {
+    throw new Error('Demo mode can only use an empty, dedicated demo database. Configure a separate database and do not use operational data.');
+  }
+
+  await db.withTransaction(async () => {
+    for (const account of demoAccounts) {
+      await db.prepare(`
+        INSERT OR IGNORE INTO users (
+          id, phone, name, role, status, firm_name, area, landmark, regular_customer,
+          usual_pickup_time, average_boxes, category, payment_type, created_at, approved_at
+        ) VALUES (?, ?, ?, ?, 'approved', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        randomUUID(), account.phone, account.name, account.role,
+        account.firmName || null, account.area || null, account.landmark || null,
+        account.regularCustomer || 0, account.usualPickupTime || null, account.averageBoxes ?? null,
+        account.category || null, account.paymentType || null, nowIso(), nowIso(),
+      );
+      const user = await db.prepare('SELECT id, role FROM users WHERE phone = ?').get(account.phone);
+      if (!user || user.role !== account.role) {
+        throw new Error(`Demo account phone ${account.phone} is already assigned to a different role.`);
+      }
+      const codeHash = createHash('sha256').update(account.code).digest('hex');
+      await db.prepare(`
+        INSERT INTO demo_credentials (user_id, code_hash, created_at) VALUES (?, ?, ?)
+        ON CONFLICT (user_id) DO UPDATE SET code_hash = excluded.code_hash
+      `).run(user.id, codeHash, nowIso());
+    }
+  });
+
+  const unexpectedUsers = await db.prepare(`
+    SELECT u.phone FROM users u
+    LEFT JOIN demo_credentials d ON d.user_id = u.id
+    WHERE d.user_id IS NULL
+  `).all();
+  if (unexpectedUsers.length) {
+    throw new Error('Demo database contains accounts that are not part of the demo roster.');
   }
 }
 
