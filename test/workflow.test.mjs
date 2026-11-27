@@ -7,8 +7,18 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { restoreVercelApiPath } from '../server/vercel-routing.mjs';
 
 const projectRoot = fileURLToPath(new URL('../', import.meta.url));
+
+test('Vercel rewrite restores nested API routes and preserves query parameters', () => {
+  const request = {
+    url: '/api/handler?__api_path=%2Fapi%2Fauth%2Fotp%2Frequest&date=2026-11-27',
+    headers: { host: 'example.vercel.app' },
+  };
+  restoreVercelApiPath(request);
+  assert.equal(request.url, '/api/auth/otp/request?date=2026-11-27');
+});
 
 test('serverless runtime requires a configured PostgreSQL database', () => {
   const result = spawnSync(process.execPath, [

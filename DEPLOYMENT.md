@@ -22,7 +22,7 @@ This Blueprint intentionally uses one application instance; SQLite in this app i
 1. Create a Neon PostgreSQL project and keep its pooled connection string private. Do not commit it to GitHub or include it in screenshots or support messages.
 2. Import the repository into Vercel and use the repository root as the **Root Directory**; it contains `package.json`, `api/`, and `public/`.
 3. In Vercel project settings, add `DATABASE_URL` with the Neon pooled connection string, `NODE_ENV=production`, and the real owner phone in `ADMIN_PHONE`. Add the three Twilio Verify credentials for real phone OTP; without them, production OTP requests deliberately return an unavailable error. Add WhatsApp secrets only if that feature is being configured.
-4. Deploy. The `api/[...path].mjs` function handles the existing `/api/...` endpoints, while Vercel serves the app from `public/`. Check `/api/health`; it should report `"database":"postgresql"`. Then test owner sign-in and the main pickup workflow before inviting users.
+4. Deploy. Vercel serves the app from `public/`; the API handler and rewrite route nested `/api/...` paths to the shared server. Check `/api/health`; it should report `"database":"postgresql"`. Then test owner sign-in and the main pickup workflow before inviting users.
 5. If existing data is in SQLite, stop the application so the source is not changing, make a verified backup, then run the migration once from the project directory with `DATABASE_PATH` set to the source file and `DATABASE_URL` set to the Neon connection string:
 
    ```powershell

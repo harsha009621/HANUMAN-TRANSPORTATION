@@ -2,6 +2,15 @@
   "functions": {
     "api/[...path].mjs": {
       "maxDuration": 30
+    },
+    "api/handler.mjs": {
+      "maxDuration": 30
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/:path/:subpath*",
+      "destination": "/api/handler?__api_path=/api/:path/:subpath*"
+    }
+  ]
 }
