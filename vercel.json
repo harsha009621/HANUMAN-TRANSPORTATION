@@ -9,8 +9,8 @@
   },
   "rewrites": [
     {
-      "source": "/api/:path/:subpath*",
-      "destination": "/api/handler?__api_path=/api/:path/:subpath*"
+      "source": "/api/:path/:subpath/:tail*",
+      "destination": "/api/handler?__api_path=/api/:path/:subpath/:tail*"
     }
   ]
 }
