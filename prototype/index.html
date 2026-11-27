@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hanuman Parcel Service</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <aside class="prototype-warning" role="alert">
+        <strong>Prototype only — not secure and not connected to the application database.</strong>
+        <a href="../README.md">Run the server-backed Pickup Desk</a>
+    </aside>
+    <!-- Landing Page -->
+    <div id="landing-page" class="page active">
+        <div class="container">
+            <div class="header">
+                <i class="fas fa-truck-moving logo-icon"></i>
+                <h1>Hanuman Parcel Service</h1>
+                <p class="tagline">Fast & Reliable Delivery Solutions</p>
+            </div>
+            
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="showPage('transporter-choice-page')">
+                    <i class="fas fa-user-tie"></i>
+                    Transporter Login
+                </button>
+                <button class="btn btn-secondary" onclick="showPage('user-login-page')">
+                    <i class="fas fa-user"></i>
+                    User Login
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transporter Choice Page -->
+    <div id="transporter-choice-page" class="page">
+        <div class="container">
+            <button class="back-btn" onclick="showPage('landing-page')">
+                <i class="fas fa-arrow-left"></i> Back
+            </button>
+            
+            <div class="header">
+                <i class="fas fa-users-cog logo-icon"></i>
+                <h1>Select Login Type</h1>
+            </div>
+            
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="showPage('transporter-login-page')">
+                    <i class="fas fa-user-shield"></i>
+                    Transporter Login
+                </button>
+                <button class="btn btn-secondary" onclick="showPage('autodriver-login-page')">
+                    <i class="fas fa-car"></i>
+                    Auto Driver Login
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Login Page -->
+    <div id="user-login-page" class="page">
+        <div class="container">
+            <button class="back-btn" onclick="showPage('landing-page')">
+                <i class="fas fa-arrow-left"></i> Back
+            </button>
+            
+            <div class="header">
+                <i class="fas fa-user logo-icon"></i>
+                <h1>User Login</h1>
+            </div>
+            
+            <form id="user-login-form" class="form" onsubmit="handleUserLogin(event)">
+                <div class="form-group">
+                    <label for="user-id">User ID</label>
+                    <input type="text" id="user-id" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="user-password">Password</label>
+                    <input type="password" id="user-password" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-full">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+                
+                <div class="form-footer">
+                    <a href="#" onclick="showPage('user-register-page'); return false;">Create an Account</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Transporter Login Page -->
+    <div id="transporter-login-page" class="page">
+        <div class="container">
+            <button class="back-btn" onclick="showPage('transporter-choice-page')">
+                <i class="fas fa-arrow-left"></i> Back
+            </button>
+            
+            <div class="header">
+                <i class="fas fa-user-shield logo-icon"></i>
+                <h1>Transporter Login</h1>
+            </div>
+            
+            <form id="transporter-login-form" class="form" onsubmit="handleTransporterLogin(event)">
+                <div class="form-group">
+                    <label for="transporter-id">ID</label>
+                    <input type="text" id="transporter-id" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="transporter-password">Password</label>
+                    <input type="password" id="transporter-password" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-full">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+                
+                <div class="form-footer">
+                    <a href="#" onclick="showPage('transporter-register-page'); return false;">Create Account</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Auto Driver Login Page -->
+    <div id="autodriver-login-page" class="page">
+        <div class="container">
+            <button class="back-btn" onclick="showPage('transporter-choice-page')">
+                <i class="fas fa-arrow-left"></i> Back
+            </button>
+            
+            <div class="header">
+                <i class="fas fa-car logo-icon"></i>
+                <h1>Auto Driver Login</h1>
+            </div>
+            
+            <form id="autodriver-login-form" class="form" onsubmit="handleAutoDriverLogin(event)">
+                <div class="form-group">
+                    <label for="autodriver-phone">Phone Number</label>
+                    <input type="tel" id="autodriver-phone" placeholder="Phone Number" required pattern="[0-9]{10}">
+                </div>
+                
+                <div class="form-group">
+                    <label for="autodriver-password">4-Digit Passcode</label>
+                    <input type="password" id="autodriver-password" required pattern="[0-9]{4}" maxlength="4">
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-full">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+                
+                <div class="form-footer">
+                    <a href="#" onclick="showPage('autodriver-register-page'); return false;">Create Account</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Transporter Register Page -->
+    <div id="transporter-register-page" class="page">
+        <div class="container">
+            <button class="back-btn" onclick="showPage('transporter-login-page')">
+                <i class="fas fa-arrow-left"></i> Back
+            </button>
+            
+            <div class="header">
+                <i class="fas fa-user-plus logo-icon"></i>
+                <h1>Create Transporter Account</h1>
+            </div>
+            
+            <form id="transporter-register-form" class="form" onsubmit="handleTransporterRegister(event)">
+                <div class="form-group">
+                    <label for="trans-name">Name</label>
+                    <input type="text" id="trans-name" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="trans-phone">Phone Number</label>
+                    <input type="tel" id="trans-phone" required pattern="[0-9]{10}">
+                </div>
+                
+                <div class="form-group">
+                    <label for="trans-alt-phone">Alternate Phone Number</label>
+                    <input type="tel" id="trans-alt-phone" pattern="[0-9]{10}">
+                </div>
+                
+                <div class="form-group">
+                    <label for="trans-email">Email</label>
+                    <input type="email" id="trans-email" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="trans-password">Password</label>
+                    <input type="password" id="trans-password" required minlength="6">
+                </div>
+                
+                <div class="form-group">
+                    <label for="trans-confirm-password">Confirm Password</label>
+                    <input type="password" id="trans-confirm-password" required minlength="6">
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-full">
+                    <i class="fas fa-user-plus"></i> Create Account
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- User Register Page -->
+    <div id="user-register-page" class="page">
+        <div class="container">
+            <button class="back-btn" onclick="showPage('user-login-page')">
+                <i class="fas fa-arrow-left"></i> Back
+            </button>
+            
+            <div class="header">
+                <i class="fas fa-user-plus logo-icon"></i>
+                <h1>Create User Account</h1>
+            </div>
+            
+            <form id="user-register-form" class="form" onsubmit="handleUserRegister(event)">
+                <div class="form-group">
+                    <label for="user-name">Name</label>
+                    <input type="text" id="user-name" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="user-firm">Firm Name</label>
+                    <input type="text" id="user-firm" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="user-phone">Phone Number</label>
+                    <input type="tel" id="user-phone" required pattern="[0-9]{10}">
+                </div>
+                
+                <div class="form-group">
+                    <label for="user-email">Email</label>
+                    <input type="email" id="user-email" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="user-address">Address</label>
+                    <textarea id="user-address" rows="3" required></textarea>
+                    <button type="button" class="btn btn-outline btn-location" onclick="getCurrentLocation()">
+                        <i class="fas fa-map-marker-alt"></i> Use My Current Location
+                    </button>
+                </div>
+                
+                <div class="form-group">
+                    <label>Product (Select all that apply)</label>
+                    <div class="checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="product" value="Boxes"> Boxes
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="product" value="Bundles"> Bundles
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="product" value="Buckets"> Buckets
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="product" value="Bags"> Bags
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="product" value="Others" id="product-others-checkbox" onchange="toggleOthersInput()"> Others
+                        </label>
+                        <input type="text" id="product-others-input" placeholder="Specify other products" style="display:none;">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Payment Type</label>
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        You can only select one payment type. This will be permanent.
+                    </div>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="payment" value="Immediate Payment" required> Immediate Payment
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="payment" value="Monthly Account Payment" required> Monthly Account Payment
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="payment" value="To-Pay" required> To-Pay
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="user-reg-id">User ID</label>
+                    <input type="text" id="user-reg-id" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="user-reg-password">Password</label>
+                    <input type="password" id="user-reg-password" required minlength="6">
+                </div>
+                
+                <div class="form-group">
+                    <label for="user-reg-confirm-password">Confirm Password</label>
+                    <input type="password" id="user-reg-confirm-password" required minlength="6">
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-full">
+                    <i class="fas fa-user-plus"></i> Create Account
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Auto Driver Register Page -->
+    <div id="autodriver-register-page" class="page">
+        <div class="container">
+            <button class="back-btn" onclick="showPage('autodriver-login-page')">
+                <i class="fas fa-arrow-left"></i> Back
+            </button>
+            
+            <div class="header">
+                <i class="fas fa-car logo-icon"></i>
+                <h1>Create Auto Driver Account</h1>
+            </div>
+            
+            <form id="autodriver-register-form" class="form" onsubmit="handleAutoDriverRegister(event)">
+                <div class="form-group">
+                    <label for="driver-name">Name</label>
+                    <input type="text" id="driver-name" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="driver-phone">Phone Number</label>
+                    <input type="tel" id="driver-phone" required pattern="[0-9]{10}">
+                </div>
+                
+                <div class="form-group">
+                    <label for="driver-password">4-Digit Passcode</label>
+                    <input type="password" id="driver-password" required pattern="[0-9]{4}" maxlength="4">
+                </div>
+                
+                <div class="form-group">
+                    <label for="driver-confirm-password">Confirm Passcode</label>
+                    <input type="password" id="driver-confirm-password" required pattern="[0-9]{4}" maxlength="4">
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-full">
+                    <i class="fas fa-user-plus"></i> Create Account
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- User Dashboard -->
+    <div id="user-dashboard" class="page">
+        <div class="dashboard-header">
+            <div class="header-content">
+                <h2>User Dashboard</h2>
+                <p id="user-firm-name" class="subtitle"></p>
+            </div>
+            <button class="logout-btn" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </div>
+        
+        <div class="container">
+            <div class="card">
+                <h3><i class="fas fa-box"></i> Place Order</h3>
+                
+                <form id="user-order-form" class="form" onsubmit="handlePlaceOrder(event)">
+                    <div class="form-group">
+                        <label for="num-articles">Number of Articles</label>
+                        <div class="input-with-unit">
+                            <input type="number" id="num-articles" min="1" required>
+                            <span class="unit-label">LOT</span>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-full">
+                        <i class="fas fa-check"></i> Submit Order
+                    </button>
+                </form>
+            </div>
+            
+            <div id="order-notifications" class="notifications-container"></div>
+        </div>
+    </div>
+
+    <!-- Auto Driver Dashboard -->
+    <div id="autodriver-dashboard" class="page">
+        <div class="dashboard-header">
+            <div class="header-content">
+                <h2>Auto Driver Dashboard</h2>
+                <p id="driver-name-display" class="subtitle"></p>
+            </div>
+            <button class="logout-btn" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchDriverTab('all')">All Orders</button>
+            <button class="tab-btn" onclick="switchDriverTab('accepted')">Accepted Orders</button>
+        </div>
+        
+        <div class="container">
+            <div class="stats-grid">
+                <div class="stats-card">
+                    <div class="stats-label">Today Picked LOTS</div>
+                    <div id="driver-today-lots" class="stats-value">0</div>
+                </div>
+                <div class="stats-card">
+                    <div class="stats-label">This Month Picked LOTS</div>
+                    <div id="driver-month-lots" class="stats-value">0</div>
+                </div>
+            </div>
+
+            <div id="all-orders-tab" class="tab-content active">
+                <div id="all-orders-list" class="orders-list"></div>
+            </div>
+            
+            <div id="accepted-orders-tab" class="tab-content">
+                <div id="accepted-orders-list" class="orders-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transporter Dashboard -->
+    <div id="transporter-dashboard" class="page">
+        <div class="dashboard-header">
+            <div class="header-content">
+                <h2>Transporter Dashboard</h2>
+                <p id="admin-name-display" class="subtitle">Admin Panel</p>
+            </div>
+            <button class="logout-btn" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchAdminTab('orders')">Orders</button>
+            <button class="tab-btn" onclick="switchAdminTab('reports')">Reports</button>
+            <button class="tab-btn" onclick="switchAdminTab('user-requests')">User Requests</button>
+            <button class="tab-btn" onclick="switchAdminTab('driver-requests')">Auto Driver Requests</button>
+            <button class="tab-btn" onclick="switchAdminTab('admin-requests')">Admin Requests</button>
+        </div>
+        
+        <div class="container">
+            <!-- Orders Tab -->
+            <div id="orders-tab" class="tab-content active">
+                <div class="stats-grid">
+                    <div class="stats-card">
+                        <div class="stats-label">Today Picked LOTS (All Drivers)</div>
+                        <div id="admin-total-picked-today" class="stats-value">0</div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="stats-label">This Month Picked LOTS (All Drivers)</div>
+                        <div id="admin-total-picked-month" class="stats-value">0</div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="stats-label">Active Drivers Today</div>
+                        <div id="admin-active-driver-count" class="stats-value">0</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3><i class="fas fa-users"></i> Active Auto Drivers (Today)</h3>
+                    <div id="admin-active-drivers-list" class="active-drivers-list"></div>
+                </div>
+
+                <div class="sub-tabs">
+                    <button class="sub-tab-btn active" onclick="switchOrdersSubTab('all')">All Orders</button>
+                    <button class="sub-tab-btn" onclick="switchOrdersSubTab('picked')">Picked Up / Picking</button>
+                </div>
+                
+                <div id="all-orders-admin" class="sub-tab-content active">
+                    <div id="admin-all-orders-list" class="requests-list"></div>
+                </div>
+                
+                <div id="picked-orders-admin" class="sub-tab-content">
+                    <div id="admin-picked-orders-list" class="requests-list"></div>
+                </div>
+            </div>
+
+            <!-- Reports Tab -->
+            <div id="reports-tab" class="tab-content">
+                <div class="card">
+                    <h3><i class="fas fa-calendar-day"></i> Daily Report</h3>
+                    <div class="report-filter-row">
+                        <input type="date" id="daily-report-date">
+                        <button class="btn btn-primary" type="button" onclick="applyDailyReport()">Apply</button>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stats-card">
+                            <div class="stats-label">Date</div>
+                            <div id="report-daily-date-label" class="stats-value-small">-</div>
+                        </div>
+                        <div class="stats-card">
+                            <div class="stats-label">Active Drivers</div>
+                            <div id="report-daily-active-drivers" class="stats-value">0</div>
+                        </div>
+                        <div class="stats-card">
+                            <div class="stats-label">Picked LOTS</div>
+                            <div id="report-daily-picked-lots" class="stats-value">0</div>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="report-table">
+                            <thead>
+                                <tr>
+                                    <th>Driver</th>
+                                    <th>Phone</th>
+                                    <th>Accepted LOTS</th>
+                                    <th>Picked LOTS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="report-daily-driver-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3><i class="fas fa-calendar-alt"></i> Monthly Report</h3>
+                    <div class="report-filter-row">
+                        <input type="month" id="monthly-report-month">
+                        <button class="btn btn-primary" type="button" onclick="applyMonthlyReport()">Apply</button>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stats-card">
+                            <div class="stats-label">Month</div>
+                            <div id="report-month-label" class="stats-value-small">-</div>
+                        </div>
+                        <div class="stats-card">
+                            <div class="stats-label">Active Drivers</div>
+                            <div id="report-month-active-drivers" class="stats-value">0</div>
+                        </div>
+                        <div class="stats-card">
+                            <div class="stats-label">Picked LOTS</div>
+                            <div id="report-month-total-picked" class="stats-value">0</div>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="report-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Active Drivers</th>
+                                    <th>Picked LOTS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="report-month-daywise-table"></tbody>
+                        </table>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="report-table">
+                            <thead>
+                                <tr>
+                                    <th>Driver</th>
+                                    <th>Phone</th>
+                                    <th>Active Days</th>
+                                    <th>Picked LOTS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="report-month-driverwise-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- User Requests Tab -->
+            <div id="user-requests-tab" class="tab-content">
+                <div id="user-requests-list" class="requests-list"></div>
+            </div>
+            
+            <!-- Driver Requests Tab -->
+            <div id="driver-requests-tab" class="tab-content">
+                <div id="driver-requests-list" class="requests-list"></div>
+            </div>
+            
+            <!-- Admin Requests Tab -->
+            <div id="admin-requests-tab" class="tab-content">
+                <div id="admin-requests-list" class="requests-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <script src="../js/auth.js"></script>
+    <script src="../js/user.js"></script>
+    <script src="../js/driver.js"></script>
+    <script src="../js/admin.js"></script>
+    <script src="../js/main.js"></script>
+</body>
+</html>
