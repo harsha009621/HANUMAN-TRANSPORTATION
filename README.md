@@ -1,6 +1,6 @@
 # HANUMAN-TRANSPORTATION
 
-Hanumann Pickup Desk is a server-backed pickup-operations application for the Anantapur pilot described in the attached blueprint. It replaces the prototype's browser-local accounts and bookings with a shared database, phone-OTP authentication, role checks and an English/Telugu responsive interface. Local development and the existing Render deployment use SQLite; Vercel deployments use Neon PostgreSQL.
+Hanuman Parcel Service is a server-backed pickup-operations application for the Anantapur pilot described in the attached blueprint. It replaces the prototype's browser-local accounts and bookings with a shared database, phone-OTP authentication, role checks and an English/Telugu responsive interface. Local development and the existing Render deployment use SQLite; Vercel deployments use Neon PostgreSQL.
 
 ## Run locally
 

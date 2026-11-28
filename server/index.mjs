@@ -1054,7 +1054,7 @@ export const app = createAppServer();
 if (!process.env.VERCEL) {
   app.listen(port, host, () => {
     const address = app.address();
-    console.log(`Hanumann Pickup Desk listening at http://${host}:${address.port}`);
+    console.log(`Hanuman Parcel Service listening at http://${host}:${address.port}`);
     console.log(`Phone OTP provider: ${smsProviderStatus()}`);
     const wa = whatsappStatus();
     console.log(`WhatsApp Cloud API: ${wa.configured ? 'configured' : 'not configured'}`);

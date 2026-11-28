@@ -220,6 +220,7 @@ test('phone OTP, approvals, role permissions, pickup lifecycle, reports', async 
       });
       assert.equal(verified.status, 200, phone);
       assert.equal(verified.body.user.role, role);
+      if (role === 'owner') assert.equal(verified.body.user.name, 'Ramanjaneyulu');
       sessions.set(phone, verified.headers.get('set-cookie').split(';')[0]);
     }
 

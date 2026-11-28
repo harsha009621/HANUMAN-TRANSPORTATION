@@ -4,7 +4,7 @@ These accounts are for the public customer demo only. Enter the phone number, re
 
 | Role | Name | Phone number | Demo code | Sample details |
 |---|---|---:|---:|---|
-| Owner | Demo Owner | `9999999999` | `111111` | Demo management access |
+| Owner | Ramanjaneyulu | `9999999999` | `111111` | Demo management access |
 | Customer | Madhusudhan | `8888888881` | `222222` | Madhusudhan Agencies; Adi Murthy Nagar; opposite Little Flower School |
 | Customer | Srinivas | `8888888882` | `333333` | Sri Lakshmi Traders; Tadipatri Road; near RTC Bus Stand |
 | Supervisor | Ramesh | `4444444444` | `444444` | Demo supervisor |

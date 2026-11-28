@@ -379,7 +379,7 @@ export async function seedOwner(phone) {
 }
 
 const demoAccounts = [
-  { phone: '9999999999', code: '111111', name: 'Demo Owner', role: 'owner' },
+  { phone: '9999999999', code: '111111', name: 'Ramanjaneyulu', role: 'owner' },
   {
     phone: '8888888881', code: '222222', name: 'Madhusudhan', role: 'customer',
     firmName: 'Madhusudhan Agencies', area: 'Adi Murthy Nagar',
@@ -430,6 +430,9 @@ export async function seedDemoAccounts() {
       const user = await db.prepare('SELECT id, role FROM users WHERE phone = ?').get(account.phone);
       if (!user || user.role !== account.role) {
         throw new Error(`Demo account phone ${account.phone} is already assigned to a different role.`);
+      }
+      if (account.role === 'owner') {
+        await db.prepare('UPDATE users SET name = ? WHERE id = ?').run(account.name, user.id);
       }
       const codeHash = createHash('sha256').update(account.code).digest('hex');
       await db.prepare(`

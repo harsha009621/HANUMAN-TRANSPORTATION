@@ -1,5 +1,5 @@
 const en = {
-  app: 'Hanumann Pickup Desk', branch: 'Anantapur operations', signIn: 'Sign in with phone',
+  app: 'Hanuman Parcel Service', branch: 'Anantapur operations', signIn: 'Sign in with phone',
   createAccount: 'Request an account', tagline: 'Every pickup accounted for—from the first call to godown receipt.',
   authIntro: 'A simple, shared pickup desk for customers, drivers, pickup teams and branch operations.',
   authPoint1: 'Bookings stay visible to the right people', authPoint2: 'Know who is assigned and what happens next',
@@ -25,6 +25,7 @@ const en = {
   notifications: 'Message log', logout: 'Sign out', welcome: 'Good to see you',
   dashboardSubtitle: 'A clear view of today’s pickup work.', todayBookings: 'Today’s bookings',
   newAssigned: 'New / assigned',   accepted: 'Accepted', onTheWay: 'On the way', picked: 'Picked up',
+  notStarted: 'Not started',
   received: 'At godown', pending: 'Still open', late: 'Late', missed: 'Exceptions',
   onTime: 'On time', ownerAttention: 'Needs your attention', attentionHint: 'Only late or exception pickups are shown here.',
   allClear: 'No exceptions need attention right now.', latest: 'Recent pickups',
@@ -85,7 +86,7 @@ const en = {
 };
 
 const te = {
-  app: 'హనుమాన్ పికప్ డెస్క్', branch: 'అనంతపురం కార్యకలాపాలు',
+  app: 'హనుమాన్ పార్సెల్ సర్వీస్', branch: 'అనంతపురం కార్యకలాపాలు',
   signIn: 'ఫోన్‌తో ప్రవేశించండి', createAccount: 'ఖాతా కోసం అభ్యర్థించండి',
   tagline: 'మొదటి అభ్యర్థన నుంచి గోడౌన్ స్వీకరణ వరకు ప్రతి పికప్ నమోదు అవుతుంది.',
   authIntro: 'వినియోగదారులు, డ్రైవర్లు, పికప్ సిబ్బంది, బ్రాంచ్ బృందం కోసం ఒకే పికప్ డెస్క్.',
@@ -113,6 +114,7 @@ const te = {
   customers: 'కస్టమర్లు', staff: 'సిబ్బంది', reports: 'నివేదికలు', notifications: 'సందేశాల వివరాలు',
   logout: 'బయటకు వెళ్లండి', welcome: 'స్వాగతం', dashboardSubtitle: 'ఈరోజు పికప్ పనుల స్పష్టమైన వివరాలు.',
   todayBookings: 'ఈరోజు బుకింగ్‌లు', newAssigned: 'కొత్తవి / కేటాయించినవి', accepted: 'అంగీకరించబడింది', onTheWay: 'మార్గంలో ఉన్నాయి',
+  notStarted: 'ఇంకా ప్రారంభం కానివి',
   picked: 'పికప్ అయ్యాయి', received: 'గోడౌన్‌లో ఉన్నాయి', pending: 'పెండింగ్', late: 'ఆలస్యం',
   missed: 'సమస్యలు', onTime: 'సమయానికి', ownerAttention: 'మీ దృష్టి అవసరం',
   followUp: 'సంప్రదించాల్సిన నిత్య కస్టమర్లు', followUpHint: 'గత 3 రోజుల్లో బుకింగ్ చేయని నిత్య కస్టమర్లు.',
@@ -530,20 +532,22 @@ function dashboardPage() {
 }
 
 function bookingPage() {
-  const filterStatuses = ['new', 'assigned', 'accepted', 'on_the_way', 'picked_up', 'godown_received', 'not_picked'];
+  const filterStatuses = ['new_assigned', 'accepted', 'on_the_way', 'picked_up', 'godown_received', 'not_picked'];
   const rows = state.pickups.filter((pickup) => {
     const matchesStatus = state.filter === 'today'
       ? todayInIndia(new Date(pickup.createdAt)) === todayInIndia()
-      : state.filter === 'all' || pickup.status === state.filter;
+      : state.filter === 'all'
+        || (state.filter === 'new_assigned'
+          ? ['new', 'assigned'].includes(pickup.status)
+          : pickup.status === state.filter);
     const query = state.search.toLowerCase();
     const matchesText = !query || [pickup.bookingId, pickup.customerName, pickup.firmName, pickup.area, pickup.assignedStaffName]
       .some((value) => String(value || '').toLowerCase().includes(query));
     return matchesStatus && matchesText;
   });
   const filters = filterStatuses.map((status) => {
-    const value = status === 'all' ? 'all' : status;
-    const label = status === 'all' ? t('allStatuses') : status === 'new' ? t('newAssigned') : statusLabel(status);
-    return `<button class="tab-chip ${state.filter === value ? 'active' : ''}" data-action="filter" data-filter="${value}">${label}</button>`;
+    const label = status === 'new_assigned' ? t('notStarted') : statusLabel(status);
+    return `<button class="tab-chip ${state.filter === status ? 'active' : ''}" data-action="filter" data-filter="${status}">${label}</button>`;
   }).join('');
   return `${heading(t('bookings'), t('niceWork'), `<button class="btn" data-action="refresh">${t('refresh')}</button>`)}
     <div class="toolbar"><input data-action="search" value="${esc(state.search)}" placeholder="${t('search')}" aria-label="${t('search')}"></div>
